@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>¿Quién es quién en el ordenador?</title>
+<style>
+:root{
+  --bg:#f3f6fb;--panel:#fff;--ink:#17243a;--muted:#607089;
+  --blue:#2457c5;--blue-soft:#eaf0ff;--green:#16834b;--green-soft:#e8f7ef;
+  --red:#b83232;--red-soft:#fff0f0;--line:#dce4ef;--shadow:0 8px 24px rgba(28,48,80,.08);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:linear-gradient(120deg,#183d91,#3275dc);color:white;padding:30px 20px 26px;text-align:center}
+header h1{margin:0 0 7px;font-size:clamp(1.6rem,4vw,2.35rem)}
+header p{margin:0;color:#e5edff}
+main{max-width:1180px;margin:24px auto;padding:0 18px 42px}
+.instructions{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 19px;box-shadow:var(--shadow);margin-bottom:20px}
+.instructions strong{color:var(--blue)}
+.layout{display:grid;grid-template-columns:minmax(260px,.85fr) minmax(0,1.5fr);gap:20px;align-items:start}
+section.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+h2{font-size:1.15rem;margin:0 0 5px}
+.sub{color:var(--muted);font-size:.92rem;margin:0 0 15px}
+.bank{display:grid;gap:10px;min-height:180px}
+.tile{background:#fff;border:1.5px solid #b9c9e2;border-left:5px solid var(--blue);border-radius:11px;padding:12px 13px;cursor:grab;box-shadow:0 2px 6px rgba(25,45,75,.05);user-select:none;transition:transform .15s,box-shadow .15s,border-color .15s}
+.tile:hover{transform:translateY(-2px);box-shadow:0 5px 12px rgba(25,45,75,.1)}
+.tile:active{cursor:grabbing}
+.tile.dragging{opacity:.45}
+.tile strong{display:block;color:#1c438f;font-size:.95rem;margin-bottom:3px}
+.tile span{display:block;font-size:.93rem;color:#35445a}
+.tile:focus-visible,.dropzone:focus-visible,button:focus-visible{outline:3px solid #f2b544;outline-offset:3px}
+.component-list{display:grid;gap:11px}
+.match-row{display:grid;grid-template-columns:minmax(150px,.72fr) minmax(0,1.4fr);gap:10px;align-items:stretch}
+.component{background:var(--blue-soft);border:1px solid #cfdbfa;border-radius:11px;padding:13px;font-weight:700;display:flex;align-items:center;gap:9px}
+.num{width:27px;height:27px;border-radius:50%;background:#d4e0ff;color:#214aab;display:inline-grid;place-items:center;font-size:.85rem;flex:none}
+.dropzone{min-height:66px;border:2px dashed #bdcbe0;border-radius:11px;padding:9px 11px;background:#fbfcff;display:flex;align-items:center;transition:.15s}
+.dropzone.over{background:#eef4ff;border-color:var(--blue);border-style:solid}
+.dropzone.filled{border-style:solid;border-color:#aabbd5;background:white}
+.dropzone.correct{border-color:var(--green);background:var(--green-soft)}
+.dropzone.incorrect{border-color:var(--red);background:var(--red-soft)}
+.placeholder{color:#8492a8;font-size:.9rem}
+.dropzone .tile{width:100%;cursor:grab}
+.dropzone .tile:hover{transform:none}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+button{border:0;border-radius:10px;padding:11px 17px;font:600 .95rem inherit;cursor:pointer}
+#check{background:var(--blue);color:white}
+#reset{background:#e8edf5;color:#26364f}
+#check:hover{background:#1948aa}#reset:hover{background:#dce4ef}
+.result{display:none;margin-top:16px;padding:13px 15px;border-radius:11px;font-weight:600}
+.result.show{display:block}.result.good{background:var(--green-soft);color:#11643a}.result.partial{background:#fff6df;color:#76500a}
+.small-note{font-size:.85rem;color:var(--muted);margin:12px 0 0}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.match-row{grid-template-columns:1fr;gap:5px}.component{padding:9px 11px}.dropzone{min-height:60px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>¿Quién es quién en el ordenador?</h1>
+  <p>Relaciona cada componente con la definición que le corresponde.</p>
+</header>
+<main>
+  <div class="instructions">
+    <strong>¿Cómo se juega?</strong> Arrastra cada definición de la columna izquierda hasta el componente correcto.
+    Cuando hayas colocado las nueve fichas, pulsa <strong>Comprobar respuestas</strong>.
+    Si estás usando una pantalla táctil, también puedes tocar una definición y después tocar su casilla.
+  </div>
+
+  <div class="layout">
+    <section class="panel">
+      <h2>Tarjetas de definiciones</h2>
+      <p class="sub">Arrastra las tarjetas a la casilla del componente adecuado. Las definiciones aparecen desordenadas.</p>
+      <div class="bank" id="bank" aria-label="Definiciones disponibles"></div>
+      <p class="small-note">Consejo: lee toda la definición antes de elegir.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Componentes del ordenador</h2>
+      <p class="sub">Coloca una definición en cada casilla.</p>
+      <div class="component-list" id="targets"></div>
+      <div class="actions">
+        <button id="check" type="button">Comprobar respuestas</button>
+        <button id="reset" type="button">Volver a empezar</button>
+      </div>
+      <div id="result" class="result" role="status" aria-live="polite"></div>
+    </section>
+  </div>
+</main>
+<script>
+const components = [
+  {id:"placa", name:"Placa base", definition:"Es la pieza donde se conectan muchos de los componentes del ordenador, como el procesador, la memoria y las unidades de almacenamiento."},
+  {id:"cpu", name:"Procesador o CPU", definition:"Se encarga de procesar las instrucciones de los programas y realizar las operaciones necesarias para que el ordenador funcione."},
+  {id:"ram", name:"Memoria RAM", definition:"Es una memoria que guarda temporalmente los datos y programas que estamos utilizando. Cuando apagamos el ordenador, su contenido desaparece."},
+  {id:"hdd", name:"Disco duro HDD", definition:"Es un dispositivo que permite almacenar archivos y programas de forma permanente. Utiliza discos que giran y piezas mecánicas para leer y guardar información."},
+  {id:"ssd", name:"Unidad SSD", definition:"Es un dispositivo que permite guardar archivos y programas de forma permanente. Utiliza memoria electrónica y es muy rápido porque no tiene piezas móviles."},
+  {id:"gpu", name:"Tarjeta gráfica o GPU", definition:"Es el componente que permite generar las imágenes que vemos en la pantalla. Es especialmente importante para los videojuegos y el diseño gráfico."},
+  {id:"fuente", name:"Fuente de alimentación", definition:"Se encarga de proporcionar energía eléctrica a los diferentes componentes del ordenador para que puedan funcionar."},
+  {id:"red", name:"Tarjeta de red", definition:"Es el componente que permite conectar el ordenador a una red, por ejemplo, para acceder a Internet. Puede funcionar mediante cable o de forma inalámbrica."},
+  {id:"puertos", name:"Puertos y conectores", definition:"Son las conexiones que permiten conectar dispositivos externos al ordenador, como el teclado, el ratón, la pantalla o un pendrive."}
+];
+
+const bank = document.getElementById("bank");
+const targets = document.getElementById("targets");
+const result = document.getElementById("result");
+let selected = null;
+let draggedId = null;
+
+function shuffled(items){
+  const copy=[...items];
+  for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}
+  return copy;
+}
+function makeTile(item){
+  const tile=document.createElement("div");
+  tile.className="tile";
+  tile.draggable=true;
+  tile.tabIndex=0;
+  tile.dataset.id=item.id;
+  tile.setAttribute("role","button");
+  tile.setAttribute("aria-label","Definición: "+item.definition+". Pulsa para seleccionarla.");
+  tile.innerHTML=`<strong>Definición</strong><span>${item.definition}</span>`;
+  tile.addEventListener("dragstart",e=>{draggedId=item.id;tile.classList.add("dragging");e.dataTransfer.setData("text/plain",item.id);e.dataTransfer.effectAllowed="move";});
+  tile.addEventListener("dragend",()=>{tile.classList.remove("dragging");draggedId=null;});
+  tile.addEventListener("click",()=>selectTile(item.id));
+  tile.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectTile(item.id);}});
+  return tile;
+}
+function selectTile(id){
+  const tile=document.querySelector(`.tile[data-id="${id}"]`);
+  if(!tile)return;
+  if(selected===id){tile.style.outline="";selected=null;return;}
+  document.querySelectorAll(".tile").forEach(t=>t.style.outline="");
+  selected=id;tile.style.outline="3px solid #f2b544";
+  result.className="result show partial";
+  result.textContent="Definición seleccionada. Ahora toca la casilla del componente correcto.";
+}
+function addToTarget(id,target){
+  const tile=document.querySelector(`.tile[data-id="${id}"]`);
+  if(!tile)return;
+  const existing=target.querySelector(".tile");
+  if(existing){bank.appendChild(existing);existing.style.outline="";}
+  target.innerHTML="";
+  target.appendChild(tile);
+  tile.style.outline="";
+  target.classList.add("filled");
+  selected=null;
+  clearFeedback();
+}
+function clearFeedback(){
+  document.querySelectorAll(".dropzone").forEach(z=>z.classList.remove("correct","incorrect"));
+  result.className="result";result.textContent="";
+}
+function build(){
+  bank.innerHTML="";targets.innerHTML="";selected=null;draggedId=null;clearFeedback();
+  shuffled(components).forEach(item=>bank.appendChild(makeTile(item)));
+  components.forEach((item,index)=>{
+    const row=document.createElement("div");row.className="match-row";
+    const label=document.createElement("div");label.className="component";
+    label.innerHTML=`<span class="num">${index+1}</span><span>${item.name}</span>`;
+    const zone=document.createElement("div");zone.className="dropzone";zone.dataset.target=item.id;zone.tabIndex=0;
+    zone.setAttribute("role","button");zone.setAttribute("aria-label","Casilla para "+item.name+". Toca para colocar la definición seleccionada.");
+    zone.innerHTML='<span class="placeholder">Suelta aquí la definición</span>';
+    zone.addEventListener("dragover",e=>{e.preventDefault();zone.classList.add("over");e.dataTransfer.dropEffect="move";});
+    zone.addEventListener("dragleave",()=>zone.classList.remove("over"));
+    zone.addEventListener("drop",e=>{e.preventDefault();zone.classList.remove("over");const id=e.dataTransfer.getData("text/plain")||draggedId;if(id)addToTarget(id,zone);});
+    zone.addEventListener("click",()=>{if(selected)addToTarget(selected,zone);});
+    zone.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&selected){e.preventDefault();addToTarget(selected,zone);}});
+    row.append(label,zone);targets.appendChild(row);
+  });
+}
+document.getElementById("check").addEventListener("click",()=>{
+  let correct=0,placed=0;
+  document.querySelectorAll(".dropzone").forEach(zone=>{
+    zone.classList.remove("correct","incorrect");
+    const tile=zone.querySelector(".tile");
+    if(!tile)return;
+    placed++;
+    if(tile.dataset.id===zone.dataset.target){correct++;zone.classList.add("correct");}
+    else zone.classList.add("incorrect");
+  });
+  result.className="result show "+(correct===9?"good":"partial");
+  if(correct===9)result.textContent="¡Excelente! Has relacionado correctamente los 9 componentes. ¡Actividad completada!";
+  else if(placed===0)result.textContent="Todavía no has colocado ninguna definición. Arrastra las tarjetas a las casillas correspondientes.";
+  else result.textContent=`Has acertado ${correct} de 9. Hay ${9-placed} casillas vacías. Revisa las casillas marcadas en rojo y vuelve a intentarlo.`;
+});
+document.getElementById("reset").addEventListener("click",build);
+build();
+</script>
+</body>
+</html>
